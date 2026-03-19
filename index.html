@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Pro Journal">
+    
+    <title>AI Advanced Trading Journal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        :root {
+            --safe-area-top: env(safe-area-inset-top);
+            --safe-area-bottom: env(safe-area-inset-bottom);
+        }
+
+        body { 
+            background-color: #000; 
+            color: #fff; 
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+        }
+
+        .glass { 
+            background: rgba(10, 10, 12, 0.8); 
+            backdrop-filter: blur(24px); 
+            -webkit-backdrop-filter: blur(24px);
+        }
+
+        @keyframes slideUp { 
+            from { transform: translateY(30px); opacity: 0; } 
+            to { transform: translateY(0); opacity: 1; } 
+        }
+        .animate-slide-up { animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+        .loading-shimmer {
+            background: linear-gradient(90deg, #18181b 25%, #27272a 50%, #18181b 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex justify-center font-sans overflow-hidden">
+
+    <div class="w-full h-screen max-w-[1440px] bg-zinc-950 relative shadow-2xl flex flex-col md:flex-row overflow-hidden">
+        
+        <!-- ================= LOGIN SCREEN ================= -->
+        <div id="login-screen" class="fixed inset-0 z-[100] flex flex-col items-center justify-center p-6 bg-zinc-950">
+            <div class="w-full max-w-sm animate-slide-up">
+                <div class="text-center mb-10">
+                    <div class="w-20 h-20 bg-[#6ce286]/10 rounded-[2rem] flex items-center justify-center mx-auto mb-6 border border-[#6ce286]/20">
+                        <i class="ph-fill ph-brain text-[#6ce286] text-4xl"></i>
+                    </div>
+                    <h1 class="text-4xl font-black tracking-tighter">AI TERMINAL</h1>
+                    <p class="text-zinc-500 mt-2 font-medium italic">Gemini 2.5 Intelligence Active</p>
+                </div>
+                
+                <form id="login-form" class="space-y-4">
+                    <input type="password" id="pin-input" pattern="[0-9]*" inputmode="numeric" placeholder="PIN CODE" class="w-full bg-zinc-900 border border-zinc-800 rounded-2xl px-4 py-5 text-center text-2xl tracking-[0.5em] focus:outline-none focus:ring-2 focus:ring-[#6ce286] transition-all text-white placeholder:tracking-normal placeholder:text-zinc-700" />
+                    <button type="submit" class="w-full bg-[#6ce286] text-black font-bold text-lg rounded-2xl py-4 hover:bg-[#5bc974] transition-all active:scale-95 shadow-lg">Authenticate</button>
+                </form>
+                <p class="text-center text-zinc-700 text-[10px] mt-12 font-bold uppercase tracking-[0.3em]">Default PIN: 2007</p>
+            </div>
+        </div>
+
+        <!-- ================= SIDEBAR (Desktop) ================= -->
+        <aside class="hidden md:flex flex-col w-72 border-r border-zinc-900 bg-zinc-950 p-6 z-30">
+            <div class="mb-10 flex items-center gap-3">
+                <div class="w-8 h-8 bg-[#6ce286] rounded-lg flex items-center justify-center text-black"><i class="ph-fill ph-lightning font-bold"></i></div>
+                <h2 class="font-black text-xl tracking-tighter uppercase">Nexus v3</h2>
+            </div>
+            <nav class="space-y-2 flex-1">
+                <button data-nav="journal" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm text-[#6ce286] bg-[#6ce286]/10">
+                    <i class="ph-fill ph-layout text-xl"></i> Journal
+                </button>
+                <button data-nav="ai-coach" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm text-zinc-500 hover:bg-zinc-900">
+                    <i class="ph ph-sparkle text-xl"></i> AI Coach ✨
+                </button>
+                <button data-nav="portfolio" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm text-zinc-500 hover:bg-zinc-900">
+                    <i class="ph ph-briefcase text-xl"></i> Portfolio
+                </button>
+            </nav>
+        </aside>
+
+        <!-- ================= MAIN APP ================= -->
+        <div id="main-app" class="flex-1 flex flex-col h-full hidden relative">
+            
+            <!-- Mobile Header -->
+            <header class="md:hidden pt-12 pb-4 px-5 sticky top-0 z-40 glass border-b border-zinc-900">
+                <div class="flex justify-between items-center mb-5">
+                    <h1 id="header-title-mobile" class="text-2xl font-black text-white tracking-tighter">JOURNAL</h1>
+                    <button id="logout-btn-mobile" class="w-10 h-10 rounded-2xl bg-zinc-900 flex items-center justify-center text-zinc-400">
+                        <i class="ph ph-lock-key text-lg"></i>
+                    </button>
+                </div>
+                <div id="top-tabs-mobile" class="bg-zinc-900/50 p-1 rounded-2xl flex border border-zinc-800">
+                    <button data-tab="Calendar" class="tab-btn flex-1 py-2.5 text-[10px] font-black rounded-xl transition-all bg-white text-black">CALENDAR</button>
+                    <button data-tab="Daily" class="tab-btn flex-1 py-2.5 text-[10px] font-black rounded-xl transition-all text-zinc-500">FEED</button>
+                    <button data-tab="Monthly" class="tab-btn flex-1 py-2.5 text-[10px] font-black rounded-xl transition-all text-zinc-500">AI ANALYZE ✨</button>
+                </div>
+            </header>
+
+            <!-- Desktop Tabs -->
+            <header class="hidden md:flex items-center justify-between px-10 py-8">
+                <div>
+                    <h1 id="header-title-desktop" class="text-4xl font-black tracking-tighter">JOURNAL</h1>
+                    <div id="top-tabs-desktop" class="flex gap-8 mt-4">
+                        <button data-tab="Calendar" class="tab-btn text-xs font-black tracking-widest text-white border-b-2 border-[#6ce286] pb-2">CALENDAR</button>
+                        <button data-tab="Daily" class="tab-btn text-xs font-black tracking-widest text-zinc-600 pb-2">DAILY FEED</button>
+                        <button data-tab="Monthly" class="tab-btn text-xs font-black tracking-widest text-zinc-600 pb-2 italic text-[#6ce286]">AI ANALYZE ✨</button>
+                    </div>
+                </div>
+            </header>
+
+            <main id="content-area" class="flex-1 overflow-y-auto no-scrollbar md:px-10 pb-32 md:pb-10">
+                <!-- Dynamic Content -->
+            </main>
+
+            <!-- Mobile Bottom Nav -->
+            <nav class="md:hidden absolute bottom-0 w-full glass border-t border-zinc-900 px-8 py-5 pb-[calc(1.5rem+var(--safe-area-bottom))] flex justify-between items-center z-40">
+                <button data-nav="portfolio" class="nav-btn flex flex-col items-center gap-1.5 text-zinc-600"><i class="ph ph-briefcase text-2xl"></i></button>
+                <button data-nav="journal" class="nav-btn flex flex-col items-center gap-1.5 text-[#6ce286]"><i class="ph-fill ph-layout text-2xl"></i></button>
+                <button data-nav="ai-coach" class="nav-btn flex flex-col items-center gap-1.5 text-zinc-600"><i class="ph ph-sparkle text-2xl"></i></button>
+            </nav>
+        </div>
+
+        <!-- ================= MODAL ================= -->
+        <div id="edit-modal" class="hidden fixed inset-0 z-[200] flex items-end md:items-center justify-center bg-black/90 backdrop-blur-xl">
+            <div class="bg-zinc-900 w-full max-w-lg rounded-t-[3rem] md:rounded-[2.5rem] shadow-2xl border-t md:border border-zinc-800 animate-slide-up">
+                <div class="flex justify-between items-center p-8 border-b border-zinc-800">
+                    <div>
+                        <p class="text-[10px] font-black text-[#6ce286] uppercase tracking-[0.3em]">Entry Terminal</p>
+                        <h3 id="modal-date-title" class="font-black text-2xl text-white tracking-tighter">LOG SESSION</h3>
+                    </div>
+                    <button id="close-modal-btn" class="w-12 h-12 bg-zinc-800 rounded-2xl flex items-center justify-center text-zinc-400"><i class="ph ph-x"></i></button>
+                </div>
+                
+                <form id="edit-form" class="p-8 space-y-6">
+                    <div class="grid grid-cols-2 gap-4">
+                        <input type="number" step="any" id="form-pnl" placeholder="NET P&L ($)" class="bg-zinc-950 border border-zinc-800 rounded-2xl px-5 py-5 text-xl font-bold text-white outline-none" />
+                        <input type="number" id="form-trades" placeholder="TRADES" class="bg-zinc-950 border border-zinc-800 rounded-2xl px-5 py-5 text-xl font-bold text-white outline-none" />
+                    </div>
+                    <div class="relative">
+                        <textarea id="form-notes" rows="4" placeholder="How did you feel during the trade? Any mistakes?" class="w-full bg-zinc-950 border border-zinc-800 rounded-2xl px-5 py-4 text-base text-white outline-none resize-none"></textarea>
+                        <button type="button" id="ai-improve-btn" class="absolute bottom-4 right-4 bg-[#6ce286]/20 text-[#6ce286] px-3 py-1.5 rounded-lg text-[10px] font-black flex items-center gap-1 border border-[#6ce286]/30 hover:bg-[#6ce286] hover:text-black transition-all">
+                            AI IMPROVE ✨
+                        </button>
+                    </div>
+                    <div id="ai-suggestion-box" class="hidden bg-[#6ce286]/5 border border-[#6ce286]/20 p-4 rounded-xl text-[11px] text-[#6ce286] italic leading-relaxed">
+                        <!-- AI content here -->
+                    </div>
+                    <button type="submit" class="w-full py-5 rounded-2xl font-black text-black bg-[#6ce286] uppercase tracking-widest text-sm shadow-xl">Commit Entry</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        const apiKey = ""; // Provided at runtime
+        const modelName = "gemini-2.5-flash-preview-09-2025";
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'trading-ai-journal';
+
+        let isAuthenticated = false;
+        let activeTab = 'Calendar';
+        let activeNav = 'journal';
+        let tradesData = {};
+        let selectedDate = null;
+
+        // --- GEMINI API CALLER ---
+        async function callGemini(prompt, systemPrompt = "You are an expert trading psychologist and risk manager.") {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
+            
+            let lastError;
+            for (let i = 0; i < 5; i++) {
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{ parts: [{ text: prompt }] }],
+                            systemInstruction: { parts: [{ text: systemPrompt }] }
+                        })
+                    });
+                    const result = await response.json();
+                    return result.candidates?.[0]?.content?.parts?.[0]?.text || "Communication error with AI core.";
+                } catch (err) {
+                    lastError = err;
+                    await new Promise(r => setTimeout(r, 1000 * Math.pow(2, i)));
+                }
+            }
+            return "AI Terminal Offline: Connection timeout.";
+        }
+
+        // --- UI FUNCTIONS ---
+        function init() {
+            if (localStorage.getItem('trading_journal_auth_v3') === 'true') isAuthenticated = true;
+            tradesData = JSON.parse(localStorage.getItem('trading_journal_data_v4') || '{}');
+            renderApp();
+        }
+
+        function renderApp() {
+            const ls = document.getElementById('login-screen');
+            const ma = document.getElementById('main-app');
+            if (!isAuthenticated) {
+                ls.classList.remove('hidden');
+                ma.classList.add('hidden');
+                return;
+            }
+            ls.classList.add('hidden');
+            ma.classList.remove('hidden');
+            updateUI();
+        }
+
+        function updateUI() {
+            // Tab and Nav switching logic
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                const isActive = btn.dataset.tab === activeTab;
+                btn.className = window.innerWidth >= 768 
+                    ? `tab-btn text-xs font-black tracking-widest transition-all pb-2 border-b-2 ${isActive ? 'text-white border-[#6ce286]' : 'text-zinc-600 border-transparent'}`
+                    : `tab-btn flex-1 py-2.5 text-[10px] font-black rounded-xl transition-all ${isActive ? 'bg-white text-black' : 'text-zinc-500'}`;
+            });
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const isActive = btn.dataset.nav === activeNav;
+                btn.className = window.innerWidth >= 768
+                    ? `nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm ${isActive ? 'text-[#6ce286] bg-[#6ce286]/10' : 'text-zinc-500'}`
+                    : `nav-btn flex flex-col items-center gap-1.5 transition-colors ${isActive ? 'text-[#6ce286]' : 'text-zinc-600'}`;
+            });
+
+            renderContent();
+        }
+
+        function renderContent() {
+            const ca = document.getElementById('content-area');
+            ca.innerHTML = '';
+            
+            if (activeNav === 'journal') {
+                if (activeTab === 'Calendar') renderCalendar(ca);
+                else if (activeTab === 'Daily') renderDaily(ca);
+                else if (activeTab === 'Monthly') renderMonthlyAI(ca);
+            } else if (activeNav === 'ai-coach') {
+                renderAICoach(ca);
+            } else {
+                ca.innerHTML = `<div class='h-full flex items-center justify-center text-zinc-500 italic'>Feature calibrating...</div>`;
+            }
+        }
+
+        // --- CONTENT RENDERS ---
+        function renderCalendar(ca) {
+            const today = new Date();
+            let html = '<div class="px-5 md:px-0 pt-4 pb-10 grid grid-cols-1 xl:grid-cols-2 gap-10">';
+            for (let i = 0; i < 2; i++) {
+                const d = new Date(today.getFullYear(), today.getMonth() - i, 1);
+                const daysInMonth = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+                const firstDay = new Date(d.getFullYear(), d.getMonth(), 1).getDay();
+                
+                html += `
+                    <section class="animate-slide-up">
+                        <h2 class="text-xs font-black text-zinc-600 uppercase tracking-[0.4em] mb-4">${d.toLocaleDateString('en-US', {month: 'long', year: 'numeric'})}</h2>
+                        <div class="grid grid-cols-7 gap-2">
+                            ${Array(firstDay).fill(0).map(() => `<div class="aspect-square opacity-20 bg-zinc-900 rounded-xl"></div>`).join('')}
+                            ${Array.from({length: daysInMonth}, (_, j) => {
+                                const dateStr = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(j+1).padStart(2,'0')}`;
+                                const data = tradesData[dateStr];
+                                const color = data ? (data.pnl >= 0 ? "bg-[#6ce286] text-black" : "bg-[#f26a6a] text-black") : "bg-zinc-900 text-zinc-600";
+                                return `<div data-date="${dateStr}" class="day-cell aspect-square rounded-xl ${color} flex flex-col items-center justify-center cursor-pointer font-black text-[10px]">${j+1}</div>`;
+                            }).join('')}
+                        </div>
+                    </section>
+                `;
+            }
+            ca.innerHTML = html + '</div>';
+        }
+
+        async function renderMonthlyAI(ca) {
+            ca.innerHTML = `
+                <div class="p-5 md:px-0 space-y-6 animate-slide-up">
+                    <div class="bg-zinc-900 rounded-[2.5rem] p-8 border border-zinc-800">
+                        <div class="flex justify-between items-start mb-6">
+                            <div>
+                                <p class="text-[10px] font-black text-zinc-600 uppercase tracking-widest">Global Analytics</p>
+                                <h2 class="text-4xl font-black text-white">AI DEEP SCAN ✨</h2>
+                            </div>
+                            <button id="run-ai-scan" class="bg-[#6ce286] text-black px-4 py-2 rounded-xl text-[10px] font-black hover:scale-105 transition-transform">RUN ANALYSIS</button>
+                        </div>
+                        <div id="ai-report-content" class="text-zinc-400 text-sm leading-relaxed space-y-4">
+                            Click 'Run Analysis' to have Gemini scan your trade history for psychological patterns and risk flaws.
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('run-ai-scan').addEventListener('click', async (e) => {
+                const btn = e.target;
+                const report = document.getElementById('ai-report-content');
+                btn.disabled = true;
+                btn.innerHTML = "SCANNING...";
+                report.innerHTML = `<div class="loading-shimmer h-24 w-full rounded-2xl"></div>`;
+                
+                const prompt = `Here is my trading history: ${JSON.stringify(tradesData)}. 
+                Analyze my Win Rate, Profit Factor, and common mistakes in my notes. 
+                Identify one "Toxic Pattern" and one "Winning Habit". Be extremely concise and professional.`;
+                
+                const response = await callGemini(prompt, "You are a cold, data-driven trading analyst. Use bullet points.");
+                report.innerHTML = `<div class="animate-slide-up">${response.replace(/\n/g, '<br>')}</div>`;
+                btn.innerHTML = "SCAN COMPLETE";
+            });
+        }
+
+        async function renderAICoach(ca) {
+            ca.innerHTML = `
+                <div class="p-5 md:px-0 h-full flex flex-col animate-slide-up">
+                    <div class="flex-1 overflow-y-auto no-scrollbar space-y-4 mb-6" id="chat-messages">
+                        <div class="bg-zinc-900/50 p-5 rounded-3xl border border-zinc-800/50 max-w-[80%]">
+                            <p class="text-xs text-[#6ce286] font-black mb-1">NEXUS AI ✨</p>
+                            <p class="text-sm text-white">I've analyzed your recent performance. Are you feeling disciplined today, or are you chasing losses? Let's talk about your plan.</p>
+                        </div>
+                    </div>
+                    <div class="bg-zinc-900 p-2 rounded-[2rem] flex items-center border border-zinc-800">
+                        <input id="chat-input" type="text" placeholder="Ask about your strategy..." class="flex-1 bg-transparent px-6 py-4 text-white outline-none text-sm" />
+                        <button id="chat-send" class="w-12 h-12 bg-[#6ce286] text-black rounded-full flex items-center justify-center transition-transform active:scale-90"><i class="ph-fill ph-paper-plane-right"></i></button>
+                    </div>
+                </div>
+            `;
+
+            const chatSend = document.getElementById('chat-send');
+            const chatInput = document.getElementById('chat-input');
+            const chatBox = document.getElementById('chat-messages');
+
+            chatSend.addEventListener('click', async () => {
+                const msg = chatInput.value;
+                if (!msg) return;
+                chatBox.innerHTML += `<div class="ml-auto bg-zinc-800 p-5 rounded-3xl max-w-[80%] text-sm text-white">${msg}</div>`;
+                chatInput.value = '';
+                chatBox.scrollTop = chatBox.scrollHeight;
+
+                const response = await callGemini(`The user says: "${msg}". 
+                Context of their trades: ${JSON.stringify(tradesData)}. 
+                Give a short, punchy 2-sentence piece of advice based on their history.`);
+                
+                chatBox.innerHTML += `<div class="bg-[#6ce286]/10 p-5 rounded-3xl border border-[#6ce286]/20 max-w-[80%]">
+                    <p class="text-xs text-[#6ce286] font-black mb-1">NEXUS AI ✨</p>
+                    <p class="text-sm text-white">${response}</p>
+                </div>`;
+                chatBox.scrollTop = chatBox.scrollHeight;
+            });
+        }
+
+        function renderDaily(ca) {
+            const sorted = Object.keys(tradesData).sort((a,b) => new Date(b) - new Date(a));
+            let html = '<div class="px-5 md:px-0 py-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">';
+            sorted.forEach(date => {
+                const e = tradesData[date];
+                html += `
+                    <div data-date="${date}" class="day-cell bg-zinc-900/50 p-6 rounded-3xl border border-zinc-800 flex flex-col gap-4 cursor-pointer hover:border-[#6ce286]/30 transition-all">
+                        <div class="flex justify-between items-center">
+                            <span class="text-[10px] font-black text-zinc-500">${date}</span>
+                            <span class="text-lg font-black ${e.pnl >= 0 ? 'text-[#6ce286]' : 'text-[#f26a6a]'}">${e.pnl >= 0 ? '+' : ''}$${e.pnl}</span>
+                        </div>
+                        <p class="text-xs text-zinc-400 line-clamp-2">${e.notes || 'No notes.'}</p>
+                    </div>
+                `;
+            });
+            ca.innerHTML = html + '</div>';
+        }
+
+        // --- EVENTS ---
+        document.getElementById('login-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (document.getElementById('pin-input').value === '2007') {
+                isAuthenticated = true;
+                localStorage.setItem('trading_journal_auth_v3', 'true');
+                renderApp();
+            }
+        });
+
+        document.getElementById('logout-btn-mobile').addEventListener('click', () => {
+            isAuthenticated = false;
+            localStorage.removeItem('trading_journal_auth_v3');
+            renderApp();
+        });
+
+        document.body.addEventListener('click', (e) => {
+            const tabBtn = e.target.closest('.tab-btn');
+            if (tabBtn) { activeTab = tabBtn.dataset.tab; updateUI(); }
+            
+            const navBtn = e.target.closest('.nav-btn');
+            if (navBtn) { activeNav = navBtn.dataset.nav; updateUI(); }
+
+            const dayCell = e.target.closest('.day-cell');
+            if (dayCell) {
+                selectedDate = dayCell.dataset.date;
+                const data = tradesData[selectedDate] || { pnl: '', trades: '', notes: '' };
+                document.getElementById('modal-date-title').textContent = selectedDate;
+                document.getElementById('form-pnl').value = data.pnl;
+                document.getElementById('form-trades').value = data.trades;
+                document.getElementById('form-notes').value = data.notes;
+                document.getElementById('ai-suggestion-box').classList.add('hidden');
+                document.getElementById('edit-modal').classList.remove('hidden');
+            }
+        });
+
+        document.getElementById('close-modal-btn').addEventListener('click', () => {
+            document.getElementById('edit-modal').classList.add('hidden');
+        });
+
+        document.getElementById('ai-improve-btn').addEventListener('click', async () => {
+            const notes = document.getElementById('form-notes').value;
+            const pnl = document.getElementById('form-pnl').value;
+            if (!notes) return;
+            
+            const box = document.getElementById('ai-suggestion-box');
+            box.classList.remove('hidden');
+            box.innerHTML = "AI is scanning for flaws...";
+            
+            const response = await callGemini(`I had a trade where I made $${pnl}. My notes are: "${notes}". 
+            Explain one psychological reason why this happened and one tip for tomorrow. Keep it under 50 words.`);
+            
+            box.innerHTML = response;
+        });
+
+        document.getElementById('edit-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const pnl = parseFloat(document.getElementById('form-pnl').value);
+            const trades = parseInt(document.getElementById('form-trades').value);
+            const notes = document.getElementById('form-notes').value;
+            
+            if (isNaN(pnl) && !notes) delete tradesData[selectedDate];
+            else tradesData[selectedDate] = { pnl: pnl || 0, trades: trades || 0, notes };
+            
+            localStorage.setItem('trading_journal_data_v4', JSON.stringify(tradesData));
+            document.getElementById('edit-modal').classList.add('hidden');
+            updateUI();
+        });
+
+        init();
+    </script>
+</body>
+</html>
